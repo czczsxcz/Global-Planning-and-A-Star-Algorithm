@@ -1,0 +1,13 @@
+# MATLAB temporary & autosave files
+*.asv
+*.m~
+slprj/
+
+# Office temporary lock files
+~$*.docx
+~$*.xlsx
+~$*.pptx
+
+# OS files
+.DS_Store
+Thumbs.db
