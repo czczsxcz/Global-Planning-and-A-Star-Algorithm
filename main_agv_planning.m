@@ -48,8 +48,9 @@ fprintf('>> 相比 Dijkstra，A* 在保证相同全局最优代价 (%.2f) 的前
 fprintf('>> 相比仅走几何最短路径，代价感知 A* 绕开人机混行减速区，实际综合通行代价降低 %.1f%%！\n', ...
     cost_saving_pct);
 
-% 4. 绘制高清可视化对比图
-fig = figure('Position', [100, 100, 1360, 620], 'Color', 'w', 'Visible', 'off');
+% 4. 绘制高清可视化对比图（运行时自动弹出图窗，方便观察与截图）
+fig = figure('Name', '智能仓储 AGV 全局路径规划对比', 'NumberTitle', 'off', ...
+    'Position', [100, 100, 1360, 620], 'Color', 'w', 'Visible', 'on');
 
 % 设置支持中文的字体（Windows 常见字体）
 font_name = 'Microsoft YaHei';
