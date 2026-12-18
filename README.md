@@ -66,7 +66,8 @@
 ├── build_warehouse_map.m        # 30×30 智能仓储地图、障碍与减速区代价矩阵建模
 ├── astar_search.m               # 8 邻域加权 A* 核心算法（支持防穿角与 Dijkstra 退化）
 ├── main_agv_planning.m          # 主仿真脚本：运行三种方案对比、打印指标并导出总览图
-├── generate_homework_figures.m  # 过程快照、演化曲线与局部剖析高清插图导出脚本
+├── generate_homework_figures.m  # 过程快照、演化曲线与局部剖析插图导出脚本
+├── animate_agv_planning.m       # A* 搜索与 AGV 行驶动态模拟脚本
 ├── agv_astar_result.png         # 主脚本运行生成的总览对比图
 ├── figures/                     # 过程与结果分析高清插图（fig1 ~ fig7）
 ├── .gitignore

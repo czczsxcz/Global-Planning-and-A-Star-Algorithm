@@ -1,14 +1,3 @@
-%% 生成作业所需的全部 7 张过程与结果高清插图（运行后自动弹出全部图窗）
-% 依赖同目录下的 build_warehouse_map.m
-% 生成文件与作业图号一一对应：
-%   figures/fig1_warehouse_map.png    -> 图 1：仓库全局栅格地图与局部代价示意
-%   figures/fig2_workflow.png         -> 图 2：全局路径规划模块流程示意图
-%   figures/fig3_corner_constraint.png-> 图 3：八邻域扩展与防穿角判断示意图
-%   figures/fig4_search_stages.png    -> 图 4：A* 搜索过程三阶段快照
-%   figures/fig5_search_curves.png    -> 图 5：A* 与 Dijkstra 搜索演化对比曲线
-%   figures/fig6_result_comparison.png-> 图 6：三种方案全局路线与搜索空间对比
-%   figures/fig7_detour_closeup.png   -> 图 7：中段绕行减速区与防穿角局部剖析
-
 clear; clc; close all;
 
 env = build_warehouse_map();
@@ -17,249 +6,191 @@ if ~exist(out_dir, 'dir')
     mkdir(out_dir);
 end
 
-font_name = 'Microsoft YaHei';
-
-% 运行带过程记录的 A* (代价感知)、Dijkstra (h=0) 与 仅最短距离 A*
 trace_astar = astar_search_with_trace(env.grid, env.cost_map, env.start, env.goal, 1.0);
 trace_dijk  = astar_search_with_trace(env.grid, env.cost_map, env.start, env.goal, 0.0);
 trace_short = astar_search_with_trace(env.grid, ones(env.rows, env.cols), env.start, env.goal, 1.0);
 
-%% 图 1：智能仓储栅格地图布置与局部栅格代价示意
-fig1 = figure('Name', '图 1：智能仓储全局栅格地图与局部代价示意', 'NumberTitle', 'off', ...
-    'Position', [60, 80, 1180, 520], 'Color', 'w', 'Visible', 'on');
+%% 图 1：仓库地图与局部放大
+fig1 = figure('Name', '图1 仓库地图', 'NumberTitle', 'off', 'Position', [80, 100, 1050, 460], 'Color', 'w');
 
 subplot(1, 2, 1);
-plot_base_map(env, false(env.rows, env.cols), false(env.rows, env.cols), font_name);
+plot_simple_map(env, false(env.rows, env.cols), false(env.rows, env.cols));
 hold on;
-h_s = plot(env.start(2), env.start(1), 'o', 'MarkerSize', 9, 'MarkerFaceColor', [0.11, 0.44, 0.72], ...
-    'MarkerEdgeColor', 'w', 'LineWidth', 1.2, 'DisplayName', '起点（装货区）');
-h_g = plot(env.goal(2), env.goal(1), 'p', 'MarkerSize', 13, 'MarkerFaceColor', [0.85, 0.33, 0.12], ...
-    'MarkerEdgeColor', 'k', 'LineWidth', 0.8, 'DisplayName', '终点（出库口）');
-plot([env.start(2), env.goal(2)], [env.start(1), env.goal(1)], ':', 'Color', [0.48, 0.53, 0.58], 'LineWidth', 1.3, 'HandleVisibility', 'off');
-rectangle('Position', [9.5, 10.5, 10, 9], 'EdgeColor', [0.11, 0.44, 0.72], 'LineStyle', '--', 'LineWidth', 1.5);
-text(10.0, 20.3, '局部放大区', 'FontName', font_name, 'FontSize', 9, 'Color', [0.11, 0.44, 0.72], ...
-    'FontWeight', 'bold', 'BackgroundColor', 'w', 'Margin', 1.5);
-title('(a) 30×30 智能仓储全局栅格地图', 'FontName', font_name, 'FontSize', 11.5, 'FontWeight', 'bold');
-legend([h_s, h_g], 'Location', 'southoutside', 'NumColumns', 2, 'FontName', font_name, 'FontSize', 9.5);
+h1 = plot(env.start(2), env.start(1), 'go', 'MarkerSize', 8, 'MarkerFaceColor', 'g', 'DisplayName', '起点');
+h2 = plot(env.goal(2), env.goal(1), 'rp', 'MarkerSize', 11, 'MarkerFaceColor', 'r', 'DisplayName', '终点');
+plot([env.start(2), env.goal(2)], [env.start(1), env.goal(1)], 'k:', 'HandleVisibility', 'off');
+rectangle('Position', [9.5, 10.5, 10, 9], 'EdgeColor', 'b', 'LineStyle', '--', 'LineWidth', 1.2);
+title('仓库栅格地图 (30x30)');
+legend([h1, h2], 'Location', 'northwest');
 
 subplot(1, 2, 2);
-plot_base_map(env, false(env.rows, env.cols), false(env.rows, env.cols), font_name);
+plot_simple_map(env, false(env.rows, env.cols), false(env.rows, env.cols));
 xlim([9.5, 19.5]);
 ylim([10.5, 19.5]);
 hold on;
 for r = 11:19
     for c = 10:19
         if env.grid(r, c) == 1
-            text(c, r, '货架', 'HorizontalAlignment', 'center', 'Color', 'w', 'FontName', font_name, 'FontSize', 7.5);
+            text(c, r, '货架', 'HorizontalAlignment', 'center', 'Color', 'w', 'FontSize', 7.5);
         elseif env.grid(r, c) == 2
-            text(c, r, '围挡', 'HorizontalAlignment', 'center', 'Color', 'w', 'FontName', font_name, 'FontSize', 7.5);
+            text(c, r, '围挡', 'HorizontalAlignment', 'center', 'Color', 'w', 'FontSize', 7.5);
         elseif env.slow_zone(r, c)
-            text(c, r, '高代价', 'HorizontalAlignment', 'center', 'Color', [0.55, 0.35, 0.05], 'FontName', font_name, 'FontSize', 7.2);
-        else
-            text(c, r, '普通', 'HorizontalAlignment', 'center', 'Color', [0.48, 0.53, 0.58], 'FontName', font_name, 'FontSize', 7.0);
+            text(c, r, '减速', 'HorizontalAlignment', 'center', 'Color', [0.5 0.3 0], 'FontSize', 7.5);
         end
     end
 end
-title('(b) 局部栅格属性与通行代价示意', 'FontName', font_name, 'FontSize', 11.5, 'FontWeight', 'bold');
-p1 = patch(NaN, NaN, [0.25, 0.30, 0.37], 'DisplayName', '静态货架');
-p2 = patch(NaN, NaN, [0.80, 0.38, 0.24], 'DisplayName', '维修围挡');
-p3 = patch(NaN, NaN, [0.99, 0.93, 0.72], 'DisplayName', '人机减速区');
-p4 = patch(NaN, NaN, [1.00, 1.00, 1.00], 'EdgeColor', [0.75, 0.78, 0.82], 'DisplayName', '普通通道');
-legend([p1, p2, p3, p4], 'Location', 'southoutside', 'NumColumns', 4, 'FontName', font_name, 'FontSize', 9.0);
-exportgraphics(fig1, fullfile(out_dir, 'fig1_warehouse_map.png'), 'Resolution', 220);
+title('中间区域局部放大');
+exportgraphics(fig1, fullfile(out_dir, 'fig1_warehouse_map.png'), 'Resolution', 200);
 
-%% 图 2：AGV 全局路径规划模块流程示意图
-fig2 = figure('Name', '图 2：全局路径规划模块流程示意图', 'NumberTitle', 'off', ...
-    'Position', [100, 120, 1020, 260], 'Color', 'w', 'Visible', 'on');
+%% 图 2：规划流程图
+fig2 = figure('Name', '图2 规划流程图', 'NumberTitle', 'off', 'Position', [120, 140, 920, 230], 'Color', 'w');
 ax2 = axes('Position', [0.02, 0.05, 0.96, 0.90]);
-axis(ax2, [0, 10, 0, 2.5]);
+axis(ax2, [0, 10, 0, 2.4]);
 axis(ax2, 'off');
 hold(ax2, 'on');
 
 boxes = {
-    0.30, 1.10, 1.95, 0.95, '环境与代价建模',   '构建栅格与减速区权重';
-    2.75, 1.10, 2.05, 0.95, 'A* 启发式搜索',    '维护 Open/Closed 列表';
-    5.30, 1.10, 2.05, 0.95, '防穿角与代价更新', '八邻域判定与 f=g+h';
-    7.85, 1.10, 1.85, 0.95, '路径回溯与对比',   '输出轨迹并可视化分析'
+    0.4, 1.1, 1.8, 0.85, '地图与代价建模';
+    2.8, 1.1, 1.9, 0.85, 'A*搜索扩展';
+    5.3, 1.1, 1.9, 0.85, '防穿角与代价计算';
+    7.8, 1.1, 1.8, 0.85, '路径回溯与画图'
 };
 for i = 1:size(boxes, 1)
     bx = boxes{i,1}; by = boxes{i,2}; bw = boxes{i,3}; bh = boxes{i,4};
-    rectangle('Position', [bx, by, bw, bh], 'Curvature', [0.15, 0.25], ...
-        'FaceColor', [0.93, 0.97, 0.96], 'EdgeColor', [0.23, 0.55, 0.55], 'LineWidth', 1.4);
-    text(bx + bw/2, by + bh*0.65, boxes{i,5}, 'HorizontalAlignment', 'center', ...
-        'FontName', font_name, 'FontSize', 10.5, 'FontWeight', 'bold', 'Color', [0.12, 0.16, 0.22]);
-    text(bx + bw/2, by + bh*0.28, boxes{i,6}, 'HorizontalAlignment', 'center', ...
-        'FontName', font_name, 'FontSize', 8.8, 'Color', [0.30, 0.34, 0.39]);
+    rectangle('Position', [bx, by, bw, bh], 'FaceColor', 'w', 'EdgeColor', 'k', 'LineWidth', 1.2);
+    text(bx + bw/2, by + bh/2, boxes{i,5}, 'HorizontalAlignment', 'center', 'FontSize', 10);
 end
+quiver(2.2, 1.525, 0.58, 0, 0, 'k', 'LineWidth', 1.2, 'MaxHeadSize', 0.6);
+quiver(4.7, 1.525, 0.58, 0, 0, 'k', 'LineWidth', 1.2, 'MaxHeadSize', 0.6);
+quiver(7.2, 1.525, 0.58, 0, 0, 'k', 'LineWidth', 1.2, 'MaxHeadSize', 0.6);
 
-% 模块间水平箭头
-arrow_xs = [2.28, 2.72; 4.83, 5.27; 7.38, 7.82];
-for i = 1:size(arrow_xs, 1)
-    quiver(arrow_xs(i,1), 1.575, arrow_xs(i,2) - arrow_xs(i,1), 0, 0, ...
-        'Color', [0.30, 0.34, 0.39], 'LineWidth', 1.6, 'MaxHeadSize', 0.8);
-end
+plot([6.25, 6.25, 3.75], [1.1, 0.4, 0.4], 'k-', 'LineWidth', 1.1);
+quiver(3.75, 0.4, 0, 0.68, 0, 'k', 'LineWidth', 1.1, 'MaxHeadSize', 0.4);
+text(5.0, 0.58, '未到达终点则继续循环', 'HorizontalAlignment', 'center', 'FontSize', 9);
+exportgraphics(fig2, fullfile(out_dir, 'fig2_workflow.png'), 'Resolution', 200);
 
-% 下方循环扩展反馈框与折线箭头
-rectangle('Position', [4.10, 0.18, 1.95, 0.45], 'Curvature', [0.2, 0.35], ...
-    'FaceColor', [0.95, 0.98, 0.98], 'EdgeColor', [0.23, 0.55, 0.55], 'LineWidth', 1.2);
-text(5.075, 0.405, '未到终点则循环扩展', 'HorizontalAlignment', 'center', ...
-    'FontName', font_name, 'FontSize', 8.8, 'Color', [0.18, 0.42, 0.42]);
-plot([6.32, 6.32, 6.08], [1.08, 0.405, 0.405], '-', 'Color', [0.23, 0.55, 0.55], 'LineWidth', 1.3);
-plot([4.08, 3.78], [0.405, 0.405], '-', 'Color', [0.23, 0.55, 0.55], 'LineWidth', 1.3);
-quiver(3.78, 0.405, 0, 0.675, 0, 'Color', [0.23, 0.55, 0.55], 'LineWidth', 1.3, 'MaxHeadSize', 0.5);
-exportgraphics(fig2, fullfile(out_dir, 'fig2_workflow.png'), 'Resolution', 220);
-
-%% 图 3：八邻域扩展与防穿角约束示意图
-fig3 = figure('Name', '图 3：八邻域候选移动方向与防穿角判断示意图', 'NumberTitle', 'off', ...
-    'Position', [120, 100, 1020, 450], 'Color', 'w', 'Visible', 'on');
+%% 图 3：八邻域与防穿角示意图
+fig3 = figure('Name', '图3 防穿角示意', 'NumberTitle', 'off', 'Position', [120, 100, 900, 410], 'Color', 'w');
 
 subplot(1, 2, 1);
-draw_3x3_grid(zeros(3,3), font_name);
+draw_3x3_simple(zeros(3,3));
 hold on;
 dirs_plot = [-1 0; 1 0; 0 -1; 0 1; -1 -1; -1 1; 1 -1; 1 1];
 for k = 1:8
-    quiver(2, 2, dirs_plot(k,2)*0.72, dirs_plot(k,1)*0.72, 0, ...
-        'Color', [0.11, 0.44, 0.72], 'LineWidth', 2.0, 'MaxHeadSize', 0.45);
+    quiver(2, 2, dirs_plot(k,2)*0.7, dirs_plot(k,1)*0.7, 0, 'b', 'LineWidth', 1.5, 'MaxHeadSize', 0.45);
 end
-plot(2, 2, 'o', 'MarkerSize', 22, 'MarkerFaceColor', [0.11, 0.44, 0.72], 'MarkerEdgeColor', 'w', 'LineWidth', 1.5);
-text(2, 2, '车', 'HorizontalAlignment', 'center', 'Color', 'w', 'FontName', font_name, 'FontSize', 10, 'FontWeight', 'bold');
-title('(a) 自由区域的八邻域候选移动方向', 'FontName', font_name, 'FontSize', 11, 'FontWeight', 'bold');
+plot(2, 2, 'bo', 'MarkerSize', 14, 'MarkerFaceColor', 'b');
+title('八邻域移动方向');
 
 subplot(1, 2, 2);
 obs3 = zeros(3,3);
-obs3(3, 2) = 1; % 上方障碍
-obs3(2, 3) = 1; % 右方障碍
-draw_3x3_grid(obs3, font_name);
+obs3(3, 2) = 1;
+obs3(2, 3) = 1;
+draw_3x3_simple(obs3);
 hold on;
-text(2, 3, '障碍物', 'HorizontalAlignment', 'center', 'Color', 'w', 'FontName', font_name, 'FontSize', 9.5, 'FontWeight', 'bold');
-text(3, 2, '障碍物', 'HorizontalAlignment', 'center', 'Color', 'w', 'FontName', font_name, 'FontSize', 9.5, 'FontWeight', 'bold');
-
+text(2, 3, '障碍', 'HorizontalAlignment', 'center', 'Color', 'w', 'FontSize', 10);
+text(3, 2, '障碍', 'HorizontalAlignment', 'center', 'Color', 'w', 'FontSize', 10);
 valid_dirs = [0 -1; -1 0; -1 -1];
 for k = 1:size(valid_dirs,1)
-    quiver(2, 2, valid_dirs(k,2)*0.72, valid_dirs(k,1)*0.72, 0, ...
-        'Color', [0.11, 0.44, 0.72], 'LineWidth', 2.0, 'MaxHeadSize', 0.45);
+    quiver(2, 2, valid_dirs(k,2)*0.7, valid_dirs(k,1)*0.7, 0, 'b', 'LineWidth', 1.5, 'MaxHeadSize', 0.45);
 end
 blocked_dirs = [1 1; 1 -1; -1 1];
 for k = 1:size(blocked_dirs,1)
-    plot([2, 2 + blocked_dirs(k,2)*0.74], [2, 2 + blocked_dirs(k,1)*0.74], '--', ...
-        'Color', [0.85, 0.22, 0.16], 'LineWidth', 2.0);
-    plot(2 + blocked_dirs(k,2)*0.78, 2 + blocked_dirs(k,1)*0.78, 'x', ...
-        'Color', [0.85, 0.22, 0.16], 'MarkerSize', 10, 'LineWidth', 2.2);
+    plot([2, 2 + blocked_dirs(k,2)*0.7], [2, 2 + blocked_dirs(k,1)*0.7], 'r--', 'LineWidth', 1.5);
+    plot(2 + blocked_dirs(k,2)*0.75, 2 + blocked_dirs(k,1)*0.75, 'rx', 'MarkerSize', 9, 'LineWidth', 1.8);
 end
-plot(2, 2, 'o', 'MarkerSize', 22, 'MarkerFaceColor', [0.11, 0.44, 0.72], 'MarkerEdgeColor', 'w', 'LineWidth', 1.5);
-text(2, 2, '车', 'HorizontalAlignment', 'center', 'Color', 'w', 'FontName', font_name, 'FontSize', 10, 'FontWeight', 'bold');
-title('(b) 障碍拐角处的防穿角判断（红虚线禁止斜穿）', 'FontName', font_name, 'FontSize', 11, 'FontWeight', 'bold');
-exportgraphics(fig3, fullfile(out_dir, 'fig3_corner_constraint.png'), 'Resolution', 220);
+plot(2, 2, 'bo', 'MarkerSize', 14, 'MarkerFaceColor', 'b');
+title('防穿角限制（红虚线禁止斜穿）');
+exportgraphics(fig3, fullfile(out_dir, 'fig3_corner_constraint.png'), 'Resolution', 200);
 
-%% 图 4：A* 搜索过程的三个阶段快照（前期 / 中期绕行 / 到达终点）
-fig4 = figure('Name', '图 4：A* 搜索过程三阶段快照', 'NumberTitle', 'off', ...
-    'Position', [50, 90, 1380, 480], 'Color', 'w', 'Visible', 'on');
+%% 图 4：A* 搜索过程三阶段
+fig4 = figure('Name', '图4 搜索过程', 'NumberTitle', 'off', 'Position', [60, 100, 1280, 420], 'Color', 'w');
 n_steps = trace_astar.expanded_count;
 snap_steps = [round(n_steps * 0.25), round(n_steps * 0.65), n_steps];
-snap_titles = {'(a) 搜索前期：向中右侧通道推进', '(b) 搜索中期：绕开围挡与减速区', '(c) 搜索完成：抵达终点并回溯路径'};
+snap_titles = {'搜索前期', '搜索中期', '搜索完成'};
 
 for idx = 1:3
     subplot(1, 3, idx);
     s = snap_steps(idx);
-    plot_base_map(env, trace_astar.closed_hist{s}, trace_astar.open_hist{s}, font_name);
+    plot_simple_map(env, trace_astar.closed_hist{s}, trace_astar.open_hist{s});
     hold on;
     cur_chain = trace_back_chain(trace_astar.parent_hist{s}, env.rows, env.cols, env.start, trace_astar.curr_hist(s));
     if idx < 3
-        plot(cur_chain(:,2), cur_chain(:,1), '-', 'Color', [0.11, 0.44, 0.72], 'LineWidth', 2.2);
+        plot(cur_chain(:,2), cur_chain(:,1), 'b-', 'LineWidth', 1.8);
         [cr, cc] = ind2sub([env.rows, env.cols], trace_astar.curr_hist(s));
-        plot(cc, cr, 's', 'MarkerSize', 8, 'MarkerFaceColor', [0.90, 0.42, 0.12], 'MarkerEdgeColor', 'k');
+        plot(cc, cr, 'rs', 'MarkerSize', 6, 'MarkerFaceColor', 'r');
     else
-        plot(trace_astar.path(:,2), trace_astar.path(:,1), '-', 'Color', [0.85, 0.18, 0.15], 'LineWidth', 2.6);
+        plot(trace_astar.path(:,2), trace_astar.path(:,1), 'r-', 'LineWidth', 2.2);
     end
-    plot(env.start(2), env.start(1), 'o', 'MarkerSize', 8, 'MarkerFaceColor', [0.12, 0.62, 0.29], 'MarkerEdgeColor', 'w');
-    plot(env.goal(2), env.goal(1), 'p', 'MarkerSize', 11, 'MarkerFaceColor', [0.95, 0.69, 0.12], 'MarkerEdgeColor', 'k');
-    title(snap_titles{idx}, 'FontName', font_name, 'FontSize', 10.5, 'FontWeight', 'bold');
+    plot(env.start(2), env.start(1), 'go', 'MarkerSize', 7, 'MarkerFaceColor', 'g');
+    plot(env.goal(2), env.goal(1), 'rp', 'MarkerSize', 10, 'MarkerFaceColor', 'r');
+    title(snap_titles{idx});
 end
-exportgraphics(fig4, fullfile(out_dir, 'fig4_search_stages.png'), 'Resolution', 220);
+exportgraphics(fig4, fullfile(out_dir, 'fig4_search_stages.png'), 'Resolution', 200);
 
-%% 图 5：A* 与 Dijkstra 搜索过程演化对比曲线
-fig5 = figure('Name', '图 5：A* 与 Dijkstra 搜索过程演化对比曲线', 'NumberTitle', 'off', ...
-    'Position', [100, 80, 1020, 520], 'Color', 'w', 'Visible', 'on');
+%% 图 5：搜索过程变化曲线
+fig5 = figure('Name', '图5 搜索过程曲线', 'NumberTitle', 'off', 'Position', [100, 90, 920, 480], 'Color', 'w');
 
 subplot(2, 1, 1);
-plot(1:trace_dijk.expanded_count, trace_dijk.dist_to_goal, '--', 'Color', [0.55, 0.25, 0.66], 'LineWidth', 1.5, 'DisplayName', 'Dijkstra 算法');
+plot(1:trace_dijk.expanded_count, trace_dijk.dist_to_goal, 'm--', 'LineWidth', 1.2, 'DisplayName', 'Dijkstra');
 hold on;
-plot(1:trace_astar.expanded_count, trace_astar.dist_to_goal, '-', 'Color', [0.11, 0.44, 0.72], 'LineWidth', 2.0, 'DisplayName', 'A* 算法（代价感知）');
-for idx = 1:3
-    xline(snap_steps(idx), ':', 'Color', [0.60, 0.65, 0.70], 'LineWidth', 1.1, 'HandleVisibility', 'off');
-end
+plot(1:trace_astar.expanded_count, trace_astar.dist_to_goal, 'b-', 'LineWidth', 1.5, 'DisplayName', 'A*');
 grid on;
-ylabel('距终点距离 / m', 'FontName', font_name, 'FontSize', 10);
-title('搜索过程中当前扩展节点逼近终点的变化趋势', 'FontName', font_name, 'FontSize', 11, 'FontWeight', 'bold');
-legend('Location', 'northeast', 'FontName', font_name, 'FontSize', 9.5);
-set(gca, 'FontName', font_name, 'FontSize', 9.5);
+ylabel('距终点距离 (m)');
+title('当前节点到终点的距离变化');
+legend('Location', 'northeast');
 
 subplot(2, 1, 2);
-plot(1:trace_dijk.expanded_count, trace_dijk.open_size, '--', 'Color', [0.55, 0.25, 0.66], 'LineWidth', 1.5, 'DisplayName', 'Dijkstra 待探索队列规模');
+plot(1:trace_dijk.expanded_count, trace_dijk.open_size, 'm--', 'LineWidth', 1.2, 'DisplayName', 'Dijkstra');
 hold on;
-plot(1:trace_astar.expanded_count, trace_astar.open_size, '-', 'Color', [0.11, 0.44, 0.72], 'LineWidth', 2.0, 'DisplayName', 'A* 待探索队列规模');
-for idx = 1:3
-    xline(snap_steps(idx), ':', 'Color', [0.60, 0.65, 0.70], 'LineWidth', 1.1, 'HandleVisibility', 'off');
-end
+plot(1:trace_astar.expanded_count, trace_astar.open_size, 'b-', 'LineWidth', 1.5, 'DisplayName', 'A*');
 grid on;
-xlabel('节点扩展步数', 'FontName', font_name, 'FontSize', 10);
-ylabel('Open List 规模', 'FontName', font_name, 'FontSize', 10);
-title('待探索队列（Open List）规模随扩展步数的变化', 'FontName', font_name, 'FontSize', 11, 'FontWeight', 'bold');
-legend('Location', 'northeast', 'FontName', font_name, 'FontSize', 9.5);
-set(gca, 'FontName', font_name, 'FontSize', 9.5);
-exportgraphics(fig5, fullfile(out_dir, 'fig5_search_curves.png'), 'Resolution', 220);
+xlabel('扩展步数');
+ylabel('OpenList节点数');
+title('OpenList 队列大小变化');
+legend('Location', 'northeast');
+exportgraphics(fig5, fullfile(out_dir, 'fig5_search_curves.png'), 'Resolution', 200);
 
-%% 图 6：最终规划路径与搜索空间全局对比（A* vs 仅最短距离 vs Dijkstra）
-fig6 = figure('Name', '图 6：三种规划方案全局路线与搜索空间对比', 'NumberTitle', 'off', ...
-    'Position', [70, 70, 1220, 540], 'Color', 'w', 'Visible', 'on');
+%% 图 6：全局规划结果对比
+fig6 = figure('Name', '图6 结果对比', 'NumberTitle', 'off', 'Position', [80, 90, 1100, 480], 'Color', 'w');
 
 subplot(1, 2, 1);
-plot_base_map(env, trace_astar.closed_mask, false(env.rows, env.cols), font_name);
+plot_simple_map(env, trace_astar.closed_mask, false(env.rows, env.cols));
 hold on;
-h_sh = plot(trace_short.path(:,2), trace_short.path(:,1), '--', 'Color', [0.11, 0.44, 0.72], 'LineWidth', 2.0, 'DisplayName', '仅最短几何距离 A*');
-h_op = plot(trace_astar.path(:,2), trace_astar.path(:,1), '-',  'Color', [0.85, 0.18, 0.15], 'LineWidth', 2.6, 'DisplayName', '代价感知 A*（本文方案）');
-h_st = plot(env.start(2), env.start(1), 'o', 'MarkerSize', 9, 'MarkerFaceColor', [0.12, 0.62, 0.29], 'MarkerEdgeColor', 'w', 'DisplayName', '起点');
-h_gl = plot(env.goal(2), env.goal(1), 'p', 'MarkerSize', 12, 'MarkerFaceColor', [0.95, 0.69, 0.12], 'MarkerEdgeColor', 'k', 'DisplayName', '终点');
-title('(a) A* 算法规划路线与已搜索区域', 'FontName', font_name, 'FontSize', 11.5, 'FontWeight', 'bold');
-legend([h_op, h_sh, h_st, h_gl], 'Location', 'southoutside', 'NumColumns', 2, 'FontName', font_name, 'FontSize', 9.5);
+h_sh = plot(trace_short.path(:,2), trace_short.path(:,1), 'b--', 'LineWidth', 1.8, 'DisplayName', '仅最短距离A*');
+h_op = plot(trace_astar.path(:,2), trace_astar.path(:,1), 'r-',  'LineWidth', 2.2, 'DisplayName', '代价感知A*');
+plot(env.start(2), env.start(1), 'go', 'MarkerSize', 8, 'MarkerFaceColor', 'g', 'HandleVisibility', 'off');
+plot(env.goal(2), env.goal(1), 'rp', 'MarkerSize', 10, 'MarkerFaceColor', 'r', 'HandleVisibility', 'off');
+title('A* 路径与搜索范围');
+legend([h_op, h_sh], 'Location', 'northwest');
 
 subplot(1, 2, 2);
-plot_base_map(env, trace_dijk.closed_mask, false(env.rows, env.cols), font_name);
+plot_simple_map(env, trace_dijk.closed_mask, false(env.rows, env.cols));
 hold on;
-h_dj = plot(trace_dijk.path(:,2), trace_dijk.path(:,1), '-', 'Color', [0.55, 0.25, 0.66], 'LineWidth', 2.5, 'DisplayName', 'Dijkstra 最优路线');
-h_st2 = plot(env.start(2), env.start(1), 'o', 'MarkerSize', 9, 'MarkerFaceColor', [0.12, 0.62, 0.29], 'MarkerEdgeColor', 'w', 'DisplayName', '起点');
-h_gl2 = plot(env.goal(2), env.goal(1), 'p', 'MarkerSize', 12, 'MarkerFaceColor', [0.95, 0.69, 0.12], 'MarkerEdgeColor', 'k', 'DisplayName', '终点');
-title('(b) Dijkstra 算法已搜索区域对比', 'FontName', font_name, 'FontSize', 11.5, 'FontWeight', 'bold');
-legend([h_dj, h_st2, h_gl2], 'Location', 'southoutside', 'NumColumns', 3, 'FontName', font_name, 'FontSize', 9.5);
-exportgraphics(fig6, fullfile(out_dir, 'fig6_result_comparison.png'), 'Resolution', 220);
+h_dj = plot(trace_dijk.path(:,2), trace_dijk.path(:,1), 'm-', 'LineWidth', 2.2, 'DisplayName', 'Dijkstra路径');
+plot(env.start(2), env.start(1), 'go', 'MarkerSize', 8, 'MarkerFaceColor', 'g', 'HandleVisibility', 'off');
+plot(env.goal(2), env.goal(1), 'rp', 'MarkerSize', 10, 'MarkerFaceColor', 'r', 'HandleVisibility', 'off');
+title('Dijkstra 路径与搜索范围');
+legend(h_dj, 'Location', 'northwest');
+exportgraphics(fig6, fullfile(out_dir, 'fig6_result_comparison.png'), 'Resolution', 200);
 
-%% 图 7：绕行减速区与防穿角效果的局部放大剖析图
-fig7 = figure('Name', '图 7：中段绕行减速区与货架拐角防穿角局部剖析', 'NumberTitle', 'off', ...
-    'Position', [120, 90, 900, 520], 'Color', 'w', 'Visible', 'on');
-plot_base_map(env, false(env.rows, env.cols), false(env.rows, env.cols), font_name);
+%% 图 7：中段绕行局部放大对比
+fig7 = figure('Name', '图7 中段绕行对比', 'NumberTitle', 'off', 'Position', [140, 100, 760, 480], 'Color', 'w');
+plot_simple_map(env, false(env.rows, env.cols), false(env.rows, env.cols));
 xlim([6.5, 29.5]);
 ylim([3.5, 23.5]);
 hold on;
-h_sh2 = plot(trace_short.path(:,2), trace_short.path(:,1), '--', 'Color', [0.11, 0.44, 0.72], 'LineWidth', 2.4, 'DisplayName', '忽略减速区的几何最短路线（直接穿过两片减速区）');
-h_op2 = plot(trace_astar.path(:,2), trace_astar.path(:,1), '-',  'Color', [0.85, 0.18, 0.15], 'LineWidth', 2.8, 'DisplayName', '代价感知 A* 实际绕行路线（沿右侧畅通通道绕行）');
+h_sh2 = plot(trace_short.path(:,2), trace_short.path(:,1), 'b--', 'LineWidth', 2.0, 'DisplayName', '仅最短距离A*');
+h_op2 = plot(trace_astar.path(:,2), trace_astar.path(:,1), 'r-',  'LineWidth', 2.4, 'DisplayName', '代价感知A*');
+text(9.0, 13.0, '减速区', 'HorizontalAlignment', 'center', 'FontSize', 9, 'Color', [0.5 0.3 0]);
+text(16.5, 18.0, '减速区', 'HorizontalAlignment', 'center', 'FontSize', 9, 'Color', [0.5 0.3 0]);
+text(15.0, 13.0, '围挡', 'HorizontalAlignment', 'center', 'FontSize', 9, 'Color', 'w');
+title('中段绕行对比（局部放大）');
+legend([h_op2, h_sh2], 'Location', 'southeast');
+exportgraphics(fig7, fullfile(out_dir, 'fig7_detour_closeup.png'), 'Resolution', 200);
 
-text(8.8, 13.0, '人机减速区①', 'HorizontalAlignment', 'center', 'FontName', font_name, 'FontSize', 9, 'Color', [0.54, 0.35, 0.00], 'FontWeight', 'bold');
-text(16.5, 17.8, '人机减速区②', 'HorizontalAlignment', 'center', 'FontName', font_name, 'FontSize', 9, 'Color', [0.54, 0.35, 0.00], 'FontWeight', 'bold');
-text(15.0, 13.0, '维修围挡', 'HorizontalAlignment', 'center', 'FontName', font_name, 'FontSize', 8.8, 'Color', 'w', 'FontWeight', 'bold');
-text(21.5, 18.0, '围挡', 'HorizontalAlignment', 'center', 'FontName', font_name, 'FontSize', 8.2, 'Color', 'w', 'FontWeight', 'bold');
+fprintf('>> 7 张图已全部生成并保存在: %s\n', out_dir);
 
-rectangle('Position', [20.4, 4.4, 3.2, 3.2], 'Curvature', [1 1], 'EdgeColor', [0.12, 0.62, 0.29], 'LineWidth', 1.8);
-text(24.0, 10.6, sprintf('拐角处先直行再转向\n（防穿角约束生效）'), 'FontName', font_name, 'FontSize', 8.8, ...
-    'Color', [0.09, 0.48, 0.22], 'FontWeight', 'bold', 'BackgroundColor', 'w', 'EdgeColor', [0.78, 0.91, 0.81], 'Margin', 3);
-quiver(25.2, 9.4, -1.7, -2.6, 0, 'Color', [0.12, 0.62, 0.29], 'LineWidth', 1.5, 'MaxHeadSize', 0.45);
-
-title('仓库中段绕行减速区与拐角防穿角局部对比剖析', 'FontName', font_name, 'FontSize', 11.5, 'FontWeight', 'bold');
-legend([h_op2, h_sh2], 'Location', 'southoutside', 'NumColumns', 1, 'FontName', font_name, 'FontSize', 9.5);
-exportgraphics(fig7, fullfile(out_dir, 'fig7_detour_closeup.png'), 'Resolution', 220);
-
-fprintf('>> 全部 7 张高清图窗已弹出并保存至: %s\n', out_dir);
-
-%% ==================== 辅助函数 ====================
 function res = astar_search_with_trace(obstacle_grid, cost_map, start_pos, goal_pos, heuristic_weight)
 [rows, cols] = size(obstacle_grid);
 num_nodes = rows * cols;
@@ -374,37 +305,29 @@ dx = abs(r1 - r2); dy = abs(c1 - c2);
 h = (dx + dy) + (sqrt(2) - 2) * min(dx, dy);
 end
 
-function plot_base_map(env, closed_mask, open_mask, font_name)
+function plot_simple_map(env, closed_mask, open_mask)
 rgb = ones(env.rows, env.cols, 3);
 
 [cr, cc] = find(closed_mask & env.grid == 0);
-for k = 1:numel(cr)
-    rgb(cr(k), cc(k), :) = [0.83, 0.91, 0.98];
-end
+for k = 1:numel(cr), rgb(cr(k), cc(k), :) = [0.82, 0.92, 1.00]; end
 
 [sr, sc] = find(env.slow_zone);
 for k = 1:numel(sr)
     if closed_mask(sr(k), sc(k))
-        rgb(sr(k), sc(k), :) = [0.94, 0.87, 0.62];
+        rgb(sr(k), sc(k), :) = [0.95, 0.90, 0.55];
     else
-        rgb(sr(k), sc(k), :) = [0.99, 0.93, 0.72];
+        rgb(sr(k), sc(k), :) = [1.00, 0.96, 0.65];
     end
 end
 
 [opr, opc] = find(open_mask & env.grid == 0);
-for k = 1:numel(opr)
-    rgb(opr(k), opc(k), :) = [0.98, 0.77, 0.54];
-end
+for k = 1:numel(opr), rgb(opr(k), opc(k), :) = [1.00, 0.80, 0.50]; end
 
 [or, oc] = find(env.grid == 1);
-for k = 1:numel(or)
-    rgb(or(k), oc(k), :) = [0.25, 0.30, 0.37];
-end
+for k = 1:numel(or), rgb(or(k), oc(k), :) = [0.25, 0.25, 0.25]; end
 
 [tr, tc] = find(env.grid == 2);
-for k = 1:numel(tr)
-    rgb(tr(k), tc(k), :) = [0.80, 0.38, 0.24];
-end
+for k = 1:numel(tr), rgb(tr(k), tc(k), :) = [0.85, 0.33, 0.10]; end
 
 image(1:env.cols, 1:env.rows, rgb);
 set(gca, 'YDir', 'normal');
@@ -413,24 +336,24 @@ xlim([0.5, env.cols + 0.5]);
 ylim([0.5, env.rows + 0.5]);
 hold on;
 for x = 0.5:1:(env.cols + 0.5)
-    plot([x, x], [0.5, env.rows + 0.5], 'Color', [0.88, 0.88, 0.88], 'LineWidth', 0.4, 'HandleVisibility', 'off');
+    plot([x, x], [0.5, env.rows + 0.5], 'Color', [0.85, 0.85, 0.85], 'LineWidth', 0.4, 'HandleVisibility', 'off');
 end
 for y = 0.5:1:(env.rows + 0.5)
-    plot([0.5, env.cols + 0.5], [y, y], 'Color', [0.88, 0.88, 0.88], 'LineWidth', 0.4, 'HandleVisibility', 'off');
+    plot([0.5, env.cols + 0.5], [y, y], 'Color', [0.85, 0.85, 0.85], 'LineWidth', 0.4, 'HandleVisibility', 'off');
 end
-xlabel('X / m', 'FontName', font_name, 'FontSize', 9.5);
-ylabel('Y / m', 'FontName', font_name, 'FontSize', 9.5);
-set(gca, 'FontName', font_name, 'FontSize', 9, 'Box', 'on', 'LineWidth', 0.9);
+xlabel('X (m)');
+ylabel('Y (m)');
+box on;
 end
 
-function draw_3x3_grid(obs3, font_name)
+function draw_3x3_simple(obs3)
 rgb = ones(3, 3, 3);
 for r = 1:3
     for c = 1:3
         if obs3(r, c) > 0
-            rgb(r, c, :) = [0.25, 0.30, 0.37];
+            rgb(r, c, :) = [0.25, 0.25, 0.25];
         else
-            rgb(r, c, :) = [0.96, 0.98, 1.00];
+            rgb(r, c, :) = [1.0, 1.0, 1.0];
         end
     end
 end
@@ -440,8 +363,9 @@ axis equal tight;
 xlim([0.5, 3.5]); ylim([0.5, 3.5]);
 hold on;
 for x = 0.5:1:3.5
-    plot([x, x], [0.5, 3.5], 'Color', [0.74, 0.77, 0.81], 'LineWidth', 1.0);
-    plot([0.5, 3.5], [x, x], 'Color', [0.74, 0.77, 0.81], 'LineWidth', 1.0);
+    plot([x, x], [0.5, 3.5], 'k-', 'LineWidth', 0.8);
+    plot([0.5, 3.5], [x, x], 'k-', 'LineWidth', 0.8);
 end
-set(gca, 'XTick', [], 'YTick', [], 'FontName', font_name, 'Box', 'on', 'LineWidth', 1.0);
+set(gca, 'XTick', [], 'YTick', []);
+box on;
 end

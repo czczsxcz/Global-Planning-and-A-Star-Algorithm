@@ -11,3 +11,6 @@ slprj/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Generated animation cache
+agv_demo.gif
